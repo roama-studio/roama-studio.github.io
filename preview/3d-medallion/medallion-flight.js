@@ -35,6 +35,11 @@ export function flight(el, anchor, slot) {
   const IDLE = 18 // degrees per second at rest
   const BOOST = 0.1 // extra degrees per second for each px/s of scroll speed
   const MAX_SPIN = 220
+  // a stable screen height: the phone's address bar showing/hiding changes innerHeight on every swipe; 100lvh does not
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position:absolute;left:-9px;top:0;width:1px;height:100lvh;visibility:hidden;pointer-events:none'
+  document.body.append(probe)
+  const screenH = () => probe.offsetHeight || innerHeight
   let landed = false
   let flashT = 0
   let ps = null // damped progress
@@ -49,7 +54,7 @@ export function flight(el, anchor, slot) {
     const a = docRect(anchor)
     const s = docRect(slot)
     // the flight ends when the slot's centre reaches the middle of the screen
-    const end = Math.max(1, s.y + s.h / 2 - innerHeight / 2)
+    const end = Math.max(1, s.y + s.h / 2 - screenH() / 2)
     const p = clamp(scrollY / end)
     if (ps === null) ps = p
     ps += (p - ps) * (1 - Math.exp(-dt * 5)) // damped follow, ~0.5 s to settle
@@ -76,17 +81,26 @@ export function flight(el, anchor, slot) {
     // position: fixed while it flies (an absolute element is moved by the browser's own scroll a frame before this
     // loop can put it back - that was a visible jitter); settled at the end it moves INTO the slot (same spot, so no
     // pop) and scrolls with the page; scrolling back up takes it out again
-    const settled = p === 1 && ps === 1
-    if (settled && el.parentNode !== slot) {
+    // with a gap (dock at the end, undock only below 0.995) so a touch fling or the phone's address bar changing
+    // the screen height never flaps it in and out
+    // Its box always keeps the anchor's size and only scale changes it: the 3D canvas is never resized (a resize
+    // clears the picture for a frame - that was the flicker), not in flight and not in the slot.
+    const base = Math.max(1, a.w)
+    const box = `${base}px`
+    if (el.style.width !== box) el.style.width = el.style.height = box
+    const inSlot = el.parentNode === slot
+    if (!inSlot && p === 1 && ps === 1) {
       slot.append(el)
-      el.style.transform = ''
-      el.style.width = el.style.height = ''
-    } else if (!settled) {
-      if (el.parentNode === slot) document.body.append(el)
-      const cy = sy + (ey - sy) * e + Math.min(scrollY, end) - scrollY
-      el.style.width = el.style.height = `${size}px`
-      el.style.transform = `translate3d(${cx - scrollX - size / 2}px, ${cy - size / 2}px, 0)`
+    } else if (inSlot && p < 0.995) {
+      document.body.append(el)
     }
+    if (el.parentNode === slot) {
+      el.style.transform = `scale(${(s.w / base).toFixed(5)})` // absolute at the slot's top left
+    } else {
+      const cy = sy + (ey - sy) * e + Math.min(scrollY, end) - scrollY
+      el.style.transform = `translate3d(${cx - scrollX - size / 2}px, ${cy - size / 2}px, 0) scale(${(size / base).toFixed(5)})`
+    }
+    el.dataset.mode = el.parentNode === slot ? 'slot' : 'fixed' // read by the preview check
     if (docked && !landed) {
       landed = true
       flashT = now

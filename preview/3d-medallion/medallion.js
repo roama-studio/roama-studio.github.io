@@ -66,9 +66,12 @@ class RoamaMedallion extends HTMLElement {
     })
   }
 
+  // the flight calls set() once per animation frame and the picture is drawn right then: one render per frame,
+  // from one place (no second loop drawing a frame behind)
   set(next) {
     Object.assign(this.state, next)
     this.dirty = true
+    if (this.draw) this.draw()
   }
 
   async load() {
@@ -123,9 +126,14 @@ class RoamaMedallion extends HTMLElement {
     halo.scale.setScalar(radius * 0.9)
 
     const camera = new THREE.PerspectiveCamera(24, 1, radius * 0.1, radius * 40)
+    let size = ''
     const fit = () => {
       const w = Math.max(1, this.clientWidth)
       const h = Math.max(1, this.clientHeight)
+      // setSize clears the picture: only on a real size change, and it is redrawn right here (in the same frame),
+      // never left blank until the next animation frame (that blank frame was the flicker)
+      if (`${w}x${h}` === size) return
+      size = `${w}x${h}`
       renderer.setSize(w, h, false)
       camera.aspect = w / h
       // the disc (2r plus its turn) fills ~86 % of the shorter side
@@ -135,7 +143,9 @@ class RoamaMedallion extends HTMLElement {
       camera.lookAt(0, 0, 0)
       camera.updateProjectionMatrix()
       this.dirty = true
+      if (draw) draw()
     }
+    let draw = null
     this.ro = new ResizeObserver(fit)
     this.ro.observe(this)
     fit()
@@ -147,8 +157,7 @@ class RoamaMedallion extends HTMLElement {
     this.renderer = renderer
 
     let shown = false
-    renderer.setAnimationLoop(() => {
-      if (!this.dirty) return
+    draw = () => {
       this.dirty = false
       const s = this.state
       pivot.rotation.set(THREE.MathUtils.degToRad(s.tilt), THREE.MathUtils.degToRad(s.yaw), 0, 'YXZ')
@@ -165,6 +174,12 @@ class RoamaMedallion extends HTMLElement {
         this.dataset.live = '' // the CSS hides the poster under a live canvas
         this.dispatchEvent(new Event('medallion-ready'))
       }
+      this.frames = (this.frames || 0) + 1
+    }
+    this.draw = draw
+    // a fallback for redraws nobody asked for by set() (resize, a first frame): at most one per animation frame
+    renderer.setAnimationLoop(() => {
+      if (this.dirty) draw()
     })
     this.ready = true
   }
