@@ -10,7 +10,7 @@
 // three.js comes from the site's own copy (/3d/scene-3d/vendor), never a CDN; the player never touches /3d/.
 
 const VENDOR = '/preview/3d/scene-3d/vendor/'
-const MODEL = '/preview/3d-medallion/medallion.glb'
+const MODEL = new URL('./medallion.glb', import.meta.url).href // works wherever the folder is published
 const AMBER = 0xffc83d
 
 function hasWebGL() {
@@ -37,6 +37,7 @@ class RoamaMedallion extends HTMLElement {
   }
 
   connectedCallback() {
+    this.dirty = true
     if (this.started) return
     this.started = true
     if (stillOnly()) {
@@ -57,8 +58,12 @@ class RoamaMedallion extends HTMLElement {
   }
 
   disconnectedCallback() {
-    this.ro?.disconnect()
-    this.renderer?.setAnimationLoop(null)
+    // the flight moves the element into its slot and back: only a real removal stops the player
+    queueMicrotask(() => {
+      if (this.isConnected) return
+      this.ro?.disconnect()
+      this.renderer?.setAnimationLoop(null)
+    })
   }
 
   set(next) {

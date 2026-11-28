@@ -29,15 +29,43 @@ export function flight(el, anchor, slot) {
     root.style.setProperty('--boot', '1')
     return
   }
+  // One requestAnimationFrame loop (not scroll events): the flight follows a damped copy of the scroll, so a wheel
+  // step glides instead of jumping, and the disc keeps turning on its own - a slow idle spin that speeds up with
+  // the scroll's speed and eases out. Docked, the spin eases back to face-on (the R always stops level).
+  const IDLE = 18 // degrees per second at rest
+  const BOOST = 0.1 // extra degrees per second for each px/s of scroll speed
+  const MAX_SPIN = 220
   let landed = false
   let flashT = 0
-  const frame = () => {
+  let ps = null // damped progress
+  let spin = 0 // the free turn added to the flight's turn (degrees)
+  let speed = IDLE
+  let lastY = scrollY
+  let lastT = performance.now()
+  const frame = (now) => {
+    requestAnimationFrame(frame)
+    const dt = Math.min(0.1, Math.max(0.001, (now - lastT) / 1000))
+    lastT = now
     const a = docRect(anchor)
     const s = docRect(slot)
     // the flight ends when the slot's centre reaches the middle of the screen
     const end = Math.max(1, s.y + s.h / 2 - innerHeight / 2)
     const p = clamp(scrollY / end)
-    const e = ease(p)
+    if (ps === null) ps = p
+    ps += (p - ps) * (1 - Math.exp(-dt * 5)) // damped follow, ~0.5 s to settle
+    if (Math.abs(p - ps) < 1e-4) ps = p
+    const e = ease(ps)
+    // scroll speed -> spin speed (eases out by itself)
+    const v = Math.abs(scrollY - lastY) / dt
+    lastY = scrollY
+    const docked = ps >= 0.995
+    const target = docked ? 0 : Math.min(MAX_SPIN, IDLE + v * BOOST)
+    speed += (target - speed) * (1 - Math.exp(-dt * (target > speed ? 6 : 1.6)))
+    if (docked) {
+      const home = Math.round(spin / 360) * 360
+      spin += (home - spin) * (1 - Math.exp(-dt * 4))
+      if (Math.abs(home - spin) < 0.05) spin = home
+    } else spin += speed * dt
     const size = a.w + (s.w - a.w) * e
     // screen space: from the anchor at scroll 0 to the slot's screen place at the flight's end; + scrollY = document
     const sx = a.x + a.w / 2
@@ -45,38 +73,35 @@ export function flight(el, anchor, slot) {
     const ex = s.x + s.w / 2
     const ey = s.y + s.h / 2 - end
     const cx = sx + (ex - sx) * e
-    const cy = sy + (ey - sy) * e + Math.min(scrollY, end)
-    el.style.width = el.style.height = `${size}px`
-    el.style.transform = `translate3d(${cx - size / 2}px, ${cy - size / 2}px, 0)`
-    const yaw = YAW_FROM + (YAW_TO - YAW_FROM) * e
-    const now = performance.now()
-    if (p >= 0.995 && !landed) {
+    // position: fixed while it flies (an absolute element is moved by the browser's own scroll a frame before this
+    // loop can put it back - that was a visible jitter); settled at the end it moves INTO the slot (same spot, so no
+    // pop) and scrolls with the page; scrolling back up takes it out again
+    const settled = p === 1 && ps === 1
+    if (settled && el.parentNode !== slot) {
+      slot.append(el)
+      el.style.transform = ''
+      el.style.width = el.style.height = ''
+    } else if (!settled) {
+      if (el.parentNode === slot) document.body.append(el)
+      const cy = sy + (ey - sy) * e + Math.min(scrollY, end) - scrollY
+      el.style.width = el.style.height = `${size}px`
+      el.style.transform = `translate3d(${cx - scrollX - size / 2}px, ${cy - size / 2}px, 0)`
+    }
+    if (docked && !landed) {
       landed = true
       flashT = now
       el.classList.add('is-docked')
-    } else if (p < 0.98 && landed) {
+    } else if (ps < 0.98 && landed) {
       landed = false
       el.classList.remove('is-docked')
     }
     const flash = flashT ? Math.max(0, 1 - (now - flashT) / 700) : 0
+    const yaw = YAW_FROM + (YAW_TO - YAW_FROM) * e + spin
+    el.dataset.yaw = yaw.toFixed(2) // read by the preview check
     el.set?.({ yaw, tilt: 8 * (1 - e), glow: 0.35 + 0.65 * e, flash })
     root.style.setProperty('--boot', e.toFixed(3))
-    if (flash > 0) requestAnimationFrame(frame)
   }
-  let queued = false
-  const ask = () => {
-    if (queued) return
-    queued = true
-    requestAnimationFrame(() => {
-      queued = false
-      frame()
-    })
-  }
-  addEventListener('scroll', ask, { passive: true })
-  addEventListener('resize', ask)
-  new ResizeObserver(ask).observe(document.body)
-  el.addEventListener('medallion-ready', ask)
-  frame()
+  requestAnimationFrame(frame)
 }
 
 export function start() {
