@@ -2,9 +2,9 @@
 <!doctype html>
 <html lang="uk">
 <head>
+  <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
 <title>TASK-0797 preview: медальйон ROAMA</title>
 <style>
   /* rough preview of the hero medallion flight (TASK-0797); not linked from the site, noindex */
@@ -29,9 +29,13 @@
             box-shadow: 0 0 calc(var(--boot) * 28px) calc(var(--boot) * 4px) rgb(255 200 61 / calc(var(--boot) * 0.55)); }
   .more { height: 120svh; background: linear-gradient(#f7f2e8, #efe7d8); }
   roama-medallion { position: fixed; left: 0; top: 0; transform-origin: 0 0; display: block; width: 460px; height: 460px; z-index: 5; pointer-events: none; will-change: transform; }
-  roama-medallion img { width: 100%; height: 100%; object-fit: contain; display: block; }
-  roama-medallion[data-live] img { display: none; }
-  roama-medallion .medallion__gl { width: 100%; height: 100%; display: block; }
+  /* no box, border, shadow or background: the poster is a transparent capture of the player's first frame; it lies
+     over the canvas and fades out (250 ms) once the first 3D frame is drawn, then is removed */
+  roama-medallion { background: none; border: 0; box-shadow: none; }
+  roama-medallion img, roama-medallion .medallion__gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  roama-medallion img { object-fit: contain; z-index: 1; transition: opacity 250ms ease; }
+  roama-medallion[data-live] img { opacity: 0; }
+  roama-medallion[data-swapped] img { display: none; }
   .slot { position: relative; }
   .slot roama-medallion { position: absolute; left: 0; top: 0; }
   .slot roama-medallion[data-still] { width: 100%; height: 100%; } /* reduced motion: the poster fills the slot */
@@ -67,7 +71,7 @@
   </section>
   <div class="more"></div>
 
-  <roama-medallion data-medallion aria-hidden="true"><img src="./poster-hero.webp" alt="" width="1200" height="1200"></roama-medallion>
+  <roama-medallion data-medallion data-poster-docked="./poster-docked.webp" aria-hidden="true"><img src="./poster-hero.webp" alt="" width="1200" height="1200"></roama-medallion>
   <script type="module">
     import './medallion.js'
     import { start } from './medallion-flight.js'

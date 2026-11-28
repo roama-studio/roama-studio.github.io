@@ -23,6 +23,8 @@ function docRect(el) {
 export function flight(el, anchor, slot) {
   const root = document.documentElement
   if (stillOnly()) {
+    const img = el.querySelector('img')
+    if (img && el.dataset.posterDocked) img.src = new URL(el.dataset.posterDocked, document.baseURI).href // face-on
     slot.append(el)
     el.classList.add('is-docked')
     el.set?.({ yaw: 0, tilt: 0, glow: 1 })
@@ -44,6 +46,7 @@ export function flight(el, anchor, slot) {
   let flashT = 0
   let ps = null // damped progress
   let spin = 0 // the free turn added to the flight's turn (degrees)
+  let swapAt = null // when the poster was taken away (the idle spin eases in after it)
   let speed = IDLE
   let lastY = scrollY
   let lastT = performance.now()
@@ -70,7 +73,13 @@ export function flight(el, anchor, slot) {
       const home = Math.round(spin / 360) * 360
       spin += (home - spin) * (1 - Math.exp(-dt * 4))
       if (Math.abs(home - spin) < 0.05) spin = home
-    } else spin += speed * dt
+    } else if ('swapped' in el.dataset) {
+      // it holds the poster's pose through the crossfade, then the spin eases in (held 0.6 s, full after 2 s):
+      // the swap poster -> 3D never shows a jump
+      if (swapAt === null) swapAt = now
+      const r = clamp((now - swapAt - 600) / 1400)
+      spin += speed * dt * r * r * (3 - 2 * r)
+    }
     const size = a.w + (s.w - a.w) * e
     // screen space: from the anchor at scroll 0 to the slot's screen place at the flight's end; + scrollY = document
     const sx = a.x + a.w / 2

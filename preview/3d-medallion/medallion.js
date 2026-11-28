@@ -171,7 +171,8 @@ class RoamaMedallion extends HTMLElement {
       renderer.render(scene, camera)
       if (!shown) {
         shown = true
-        this.dataset.live = '' // the CSS hides the poster under a live canvas
+        this.dataset.live = '' // the poster over the canvas fades out (CSS), then it is taken out of the layout
+        setTimeout(() => { this.dataset.swapped = '' }, 300)
         this.dispatchEvent(new Event('medallion-ready'))
       }
       this.frames = (this.frames || 0) + 1

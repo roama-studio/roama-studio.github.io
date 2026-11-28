@@ -36,8 +36,8 @@
 <meta name="theme-color" content="#f7f2e8">
 <!-- Round 4 page transition: came here through the curtain → it lifts away (CSS), before the first paint. -->
 <script>try{if(sessionStorage.getItem('roama-curtain')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('is-entering');sessionStorage.removeItem('roama-curtain')}catch(e){}</script>
-  <script type="module" crossorigin src="../assets/roama-0hildfgA.js"></script>
-  <link rel="stylesheet" crossorigin href="../assets/roama-nQ4PpGM6.css">
+  <script type="module" crossorigin src="../assets/roama-C8yce4js.js"></script>
+  <link rel="stylesheet" crossorigin href="../assets/roama-D8pZhUaZ.css">
   <link rel="preload" href="../assets/Onest-Variable-C_399t6n.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../assets/Unbounded-Variable-I12xPPHz.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -101,8 +101,8 @@
       <div class="hero3__copy">
         <div class="roama-container">
           <div class="hero2__copy film__frames">
-            <p class="film__title" data-film-title><span class="film__n" aria-hidden="true">01</span> <span class="film__t">Das ist Atlas.</span></p>
-            <p class="film__title" data-film-title><span class="film__n" aria-hidden="true">02</span> <span class="film__t">Er geht durch unser Studio.</span></p>
+            <p class="film__title" data-film-title><span class="film__n" aria-hidden="true">01</span> <span class="film__t">Das ist das Zeichen von ROAMA.</span></p>
+            <p class="film__title" data-film-title><span class="film__n" aria-hidden="true">02</span> <span class="film__t">Scrollen Sie – es findet seinen Platz.</span></p>
             <p class="film__title" data-film-title><span class="film__n" aria-hidden="true">03</span> <span class="film__t">Hier entstehen Websites, 3D und Videos.</span></p>
             <div class="film__final" data-film-final>
               <p class="eyebrow">ROAMA — Webstudio</p>
@@ -120,16 +120,22 @@
       <div class="hero3__stage">
         <link rel="stylesheet" href="../3d/scene-3d-still.css">
         <script type="module" src="../3d-building/tour-phone.js"></script>
-        <script type="module" src="../3d/roama-hero.js"></script>
-        <scene-3d class="hero3__scene" style="background:transparent" data-lamp-follow="50 35" src="/preview/3d/scene-3d.json" mode="scroll" length="250" still-below="768" label="Atlas — ROAMA" data-hero="/preview/3d/roama-hero.json"></scene-3d>
-        <script type="module" src="../3d/scene-3d/scene-3d.js"></script>
+        <!-- TASK-0797: the ROAMA medallion replaces the hero Atlas. Without JS it stands here as a still; with
+             motion site/scripts/components/medallion-flight.js flies it (turning) into the intro's slot. -->
+        <div class="hero3__medallion" data-medallion-anchor>
+          <roama-medallion data-medallion data-poster-docked="/preview/3d-medallion/poster-docked.webp" aria-hidden="true"><img src="../3d-medallion/poster-hero.webp" alt="" width="1200" height="1200" fetchpriority="high"></roama-medallion>
+        </div>
+        <script type="module" src="../3d-medallion/medallion.js"></script>
       </div>
     </section>
 
     <section class="sec roama-container intro" data-lamp="25 40" aria-labelledby="intro-title">
       <div class="sec__head sec__head--split">
         <h2 class="display sec__title" id="intro-title" data-len="m" style="--lw: 9">Ihre Website – von der Anfrage bis zum Launch</h2>
-        <p class="lead">ROAMA ist ein Studio für Websites, Shops und 3D für kleine Unternehmen. Projektmanagement, Design, Entwicklung, Qualitätsprüfung, Texte, 3D und Video aus einer Hand. Jeden wichtigen Schritt geben Sie frei. Schreiben Sie uns, was Sie brauchen – gemeinsam finden wir den Einstieg.</p>
+        <div class="intro__side">
+          <div class="intro__slot" data-medallion-slot></div>
+          <p class="lead">ROAMA ist ein Studio für Websites, Shops und 3D für kleine Unternehmen. Projektmanagement, Design, Entwicklung, Qualitätsprüfung, Texte, 3D und Video aus einer Hand. Jeden wichtigen Schritt geben Sie frei. Schreiben Sie uns, was Sie brauchen – gemeinsam finden wir den Einstieg.</p>
+        </div>
       </div>
     </section>
 
