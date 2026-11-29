@@ -100,6 +100,11 @@ function slowGL() {
   }
 }
 
+// TASK-0797: preload="idle" timing - the first screen's quiet start, then the scene's quiet fallback start
+const SETTLE = 1500
+const IDLE_AFTER = 6000
+const INTENT = ['wheel', 'touchmove', 'keydown']
+
 class Scene3DElement extends HTMLElement {
   async connectedCallback() {
     if (this.started) return
@@ -153,12 +158,35 @@ class Scene3DElement extends HTMLElement {
       if (entries.some((e) => e.isIntersecting)) begin()
     }, { rootMargin: '200px' })
     near.observe(this)
-    // ROAMA 0762: preload="idle" loads (and compiles) the scene early in idle time after the page has loaded,
-    // while the visitor is still on the first screen - not when they scroll up to it (the ~2 s freeze).
+    // ROAMA 0762: preload="idle" loads (and compiles) the scene before the visitor scrolls up to it (the ~2 s freeze).
+    // TASK-0797 (Owner 29.11 «сайт провисає поначалу»): never inside the first screen's own start - the heavy files
+    // and their compile wait until the page is loaded and the first screen has settled, then start on the first of:
+    // the visitor's first scroll (wheel, touch, keys), the element coming within 1.5 screens, or a quiet fallback
+    // (IDLE_AFTER ms after load, in idle time). The poster stays until the scene is ready.
     if (this.getAttribute('preload') === 'idle') {
-      const idle = () => setTimeout(() => (globalThis.requestIdleCallback ? requestIdleCallback(begin, { timeout: 3000 }) : begin()), 800)
-      if (document.readyState === 'complete') idle()
-      else addEventListener('load', idle, { once: true })
+      let settled = false
+      let wanted = false
+      const soon = () => {
+        wanted = true
+        if (settled && !begun) globalThis.requestIdleCallback ? requestIdleCallback(begin, { timeout: 1500 }) : setTimeout(begin, 200)
+      }
+      const ahead = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) { ahead.disconnect(); soon() }
+      }, { rootMargin: '150% 0px' })
+      const intent = () => {
+        for (const type of INTENT) removeEventListener(type, intent, { capture: true })
+        soon()
+      }
+      ahead.observe(this)
+      for (const type of INTENT) addEventListener(type, intent, { passive: true, capture: true })
+      // the first screen settles first (SETTLE ms after load: the hero and its own 3D start alone)
+      const settle = () => setTimeout(() => {
+        settled = true
+        if (wanted) soon()
+        setTimeout(() => (globalThis.requestIdleCallback ? requestIdleCallback(begin, { timeout: 4000 }) : begin()), IDLE_AFTER)
+      }, SETTLE)
+      if (document.readyState === 'complete') settle()
+      else addEventListener('load', settle, { once: true })
     }
   }
 

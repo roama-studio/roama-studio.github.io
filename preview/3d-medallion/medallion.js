@@ -9,7 +9,7 @@
 // Without WebGL, with reduced motion or Save-Data it never loads three: the poster <img> inside stays.
 // three.js comes from the site's own copy (/3d/scene-3d/vendor), never a CDN; the player never touches /3d/.
 
-const VENDOR = '/preview/3d/scene-3d/vendor/'
+const VENDOR = '/3d/scene-3d/vendor/'
 const MODEL = new URL('./medallion.glb', import.meta.url).href // works wherever the folder is published
 const AMBER = 0xffc83d
 
@@ -20,6 +20,25 @@ function hasWebGL() {
   } catch {
     return false
   }
+}
+
+// a gap for the browser between the heavy steps (one long block would freeze the scroll and the film)
+const breathe = () => new Promise((resolve) => {
+  if ('requestIdleCallback' in window) requestIdleCallback(() => resolve(), { timeout: 300 })
+  else setTimeout(resolve, 16)
+})
+
+// the page has loaded (fonts, first pictures) and the main thread had a quiet moment
+function afterStart() {
+  const loaded = document.readyState === 'complete'
+    ? Promise.resolve()
+    : new Promise((resolve) => addEventListener('load', resolve, { once: true }))
+  return loaded
+    .then(() => new Promise((resolve) => setTimeout(resolve, 400)))
+    .then(() => new Promise((resolve) => {
+      if ('requestIdleCallback' in window) requestIdleCallback(() => resolve(), { timeout: 2000 })
+      else setTimeout(resolve, 200)
+    }))
 }
 
 export function stillOnly() {
@@ -44,11 +63,13 @@ class RoamaMedallion extends HTMLElement {
       this.dataset.still = ''
       return
     }
-    // load when the element comes near the screen
+    // load when the element comes near the screen - and not before the page has loaded and gone quiet: the poster
+    // (the same pose) stands in meanwhile, so the first seconds of the page are not spent on three.js
+    // (Owner 29.11: «сайт маленько провисає поначалу» - ~2 MB of three + the shaders ran during the page's own start)
     const io = new IntersectionObserver((list) => {
       if (list.some((e) => e.isIntersecting)) {
         io.disconnect()
-        this.load().catch((err) => {
+        afterStart().then(() => this.load()).catch((err) => {
           console.warn('[roama-medallion] stays a poster:', err?.message || err)
           this.dataset.still = ''
         })
@@ -81,6 +102,7 @@ class RoamaMedallion extends HTMLElement {
       import(VENDOR + 'three/addons/loaders/DRACOLoader.js'),
       import(VENDOR + 'three/addons/environments/RoomEnvironment.js'),
     ])
+    await breathe()
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' })
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     renderer.outputColorSpace = THREE.SRGBColorSpace
@@ -88,8 +110,10 @@ class RoamaMedallion extends HTMLElement {
     renderer.toneMappingExposure = 1.05
     renderer.setClearColor(0x000000, 0)
     const scene = new THREE.Scene()
+    await breathe()
     const pmrem = new THREE.PMREMGenerator(renderer)
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+    pmrem.dispose() // the baked environment stays; the generator's own targets and shaders go
     scene.environmentIntensity = 1.25
     const key = new THREE.DirectionalLight(0xfff4e0, 2.2)
     key.position.set(-0.6, 1.0, 1.2)
@@ -97,6 +121,7 @@ class RoamaMedallion extends HTMLElement {
     const rim = new THREE.DirectionalLight(0xffe2b0, 1.4)
     rim.position.set(1.0, 0.4, -0.8)
     scene.add(rim)
+    await breathe()
 
     const draco = new DRACOLoader().setDecoderPath(VENDOR + 'draco/')
     const gltf = await new GLTFLoader().setDRACOLoader(draco).loadAsync(MODEL)
@@ -146,6 +171,11 @@ class RoamaMedallion extends HTMLElement {
       if (draw) draw()
     }
     let draw = null
+    // the shaders are built off the main thread where the browser can (KHR_parallel_shader_compile), before the
+    // first picture: the first render() no longer compiles them in one long block
+    await breathe()
+    await renderer.compileAsync?.(scene, camera)
+    await breathe()
     this.ro = new ResizeObserver(fit)
     this.ro.observe(this)
     fit()
