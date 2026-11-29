@@ -9,7 +9,9 @@
 // Without WebGL, with reduced motion or Save-Data it never loads three: the poster <img> inside stays.
 // three.js comes from the site's own copy (/3d/scene-3d/vendor), never a CDN; the player never touches /3d/.
 
-const VENDOR = '/3d/scene-3d/vendor/'
+// relative to this file (../3d/scene-3d/vendor/): the same build works at the site root and under /preview/ - an
+// absolute '/3d/...' 404s on /preview/ and the medallion stays a still poster (Owner 29.11 «не крутиться»)
+const VENDOR = new URL('../3d/scene-3d/vendor/', import.meta.url).href
 const MODEL = new URL('./medallion.glb', import.meta.url).href // works wherever the folder is published
 const AMBER = 0xffc83d
 
@@ -28,8 +30,14 @@ const breathe = () => new Promise((resolve) => {
   else setTimeout(resolve, 16)
 })
 
-// the page has loaded (fonts, first pictures) and the main thread had a quiet moment
+// the page has loaded (fonts, first pictures) and the main thread had a quiet moment - or the site's preloader asked
+// for the medallion now (startNow): then its heavy start runs behind the preloader instead of after it
+let kick
+const kicked = new Promise((resolve) => { kick = resolve })
 function afterStart() {
+  return Promise.race([kicked, quiet()])
+}
+function quiet() {
   const loaded = document.readyState === 'complete'
     ? Promise.resolve()
     : new Promise((resolve) => addEventListener('load', resolve, { once: true }))
@@ -72,10 +80,26 @@ class RoamaMedallion extends HTMLElement {
         afterStart().then(() => this.load()).catch((err) => {
           console.warn('[roama-medallion] stays a poster:', err?.message || err)
           this.dataset.still = ''
+          this.dispatchEvent(new Event('medallion-still'))
         })
       }
     }, { rootMargin: '200px' })
     io.observe(this)
+  }
+
+  // TASK-0797 (Owner 29.11 «може прелоадер ... бути довшим»): the preloader starts the player at once and waits
+  // for ready() so the glb decode / shader compile / first frames happen behind it
+  startNow() {
+    kick()
+  }
+
+  // resolves when the 3D medallion has drawn its first frame (or will never: a still) - never rejects
+  whenReady() {
+    if ('still' in this.dataset || this.ready) return Promise.resolve()
+    return new Promise((resolve) => {
+      this.addEventListener('medallion-ready', () => resolve(), { once: true })
+      this.addEventListener('medallion-still', () => resolve(), { once: true })
+    })
   }
 
   disconnectedCallback() {
