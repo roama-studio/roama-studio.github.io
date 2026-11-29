@@ -38,8 +38,8 @@
 <script>try{if(sessionStorage.getItem('roama-curtain')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('is-entering');sessionStorage.removeItem('roama-curtain')}catch(e){}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","name":"Анімація логотипа","description":"Оживіть логотип: коротка анімація для сайту чи соцмереж від студії ROAMA. Результат погоджуєте ви. Ціна — після брифу.","url":"https://roama-studio.github.io/preview/services/logo-animation/","provider":{"@type":"Organization","@id":"https://roama-studio.github.io/preview/#studio","name":"ROAMA","url":"https://roama-studio.github.io/preview/"},"areaServed":[{"@type":"Country","name":"Ukraine"},{"@type":"Country","name":"Germany"}]}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"У якому вигляді я отримаю анімацію?","acceptedAnswer":{"@type":"Answer","text":"Це залежить від того, де вона буде: на сайті чи у відео для соцмереж. Формат узгоджуємо на брифі й записуємо в ТЗ."}},{"@type":"Question","name":"Чи можна змінити після показу?","acceptedAnswer":{"@type":"Answer","text":"Ви бачите результат до здачі й погоджуєте його. Правки обговорюємо з вами напряму."}}]}</script>
-  <script type="module" crossorigin src="../../assets/roama-mI9UdRK0.js"></script>
-  <link rel="stylesheet" crossorigin href="../../assets/roama-C6W_Q8mY.css">
+  <script type="module" crossorigin src="../../assets/roama-nlkdDi6N.js"></script>
+  <link rel="stylesheet" crossorigin href="../../assets/roama-BV-JXJC6.css">
   <link rel="preload" href="../../assets/Onest-Variable-C_399t6n.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../../assets/Unbounded-Variable-I12xPPHz.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -136,6 +136,29 @@
         <div class="block__body"><p>Надішліть логотип і кілька слів про настрій бренду: спокійний, енергійний, суворий. Розкажіть, де анімація має зʼявитися.</p></div>
       </section>
     </div>
+    <section class="sec roama-container logo-demo-block" id="demo" aria-labelledby="demo-title">
+      <p class="eyebrow">Демо</p>
+      <h2 class="display sec__title" id="demo-title" data-len="m" style="--lw: 10">Спробуйте самі: ваша назва як анімований логотип</h2>
+      <p class="lead">Впишіть назву й виберіть рух. Наш плеєр анімації логотипів збере з неї знак і напис і покаже, як логотип зʼявляється на сайті.</p>
+      <div class="logo-demo" data-fallback="Ранок">
+        <form class="logo-demo__form" novalidate>
+          <div class="logo-demo__field">
+            <label for="logo-demo-word">Назва</label>
+            <input id="logo-demo-word" name="word" type="text" maxlength="18" autocomplete="off" spellcheck="false" placeholder="Ранок" aria-describedby="logo-demo-hint">
+            <p class="logo-demo__hint" id="logo-demo-hint">До 18 знаків. Нікуди не надсилається: усе працює у вашому браузері.</p>
+          </div>
+          <fieldset class="logo-demo__presets"><legend>Рух</legend><label class="logo-demo__preset"><input type="radio" name="preset" value="rise" checked> <span>Підйом</span></label><label class="logo-demo__preset"><input type="radio" name="preset" value="blur"> <span>З розмиття</span></label><label class="logo-demo__preset"><input type="radio" name="preset" value="light"> <span>Зі світлом</span></label></fieldset>
+          <div class="logo-demo__actions"><button class="button" type="submit">Анімувати</button><button class="button button--ghost" type="button" data-logo-replay>Ще раз</button></div>
+        </form>
+        <div class="logo-demo__stage">
+          <svg class="logo-demo__svg" role="img" aria-label="Логотип з вашою назвою" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 160"></svg>
+          <noscript><p class="logo-demo__hint">Для цього демо потрібен JavaScript: без нього анімація не запускається.</p></noscript>
+        </div>
+        <p class="logo-demo__note" hidden>У вашій системі ввімкнено «менше руху», тому логотип показано одразу готовим, без анімації.</p>
+      </div>
+      <p class="lead-demo-block__more">Для справжнього логотипа ми готуємо векторні частини знака й напису і рух під бренд, а потім віддаємо файли для сайту, відео й соцмереж. <a class="link-arrow" href="/preview/demos/">Усі демо</a></p>
+    </section>
+    <script type="module" src="../../demo/logo/demo.js"></script>
     <section class="faq roama-container" aria-labelledby="svc-faq">
       <h2 class="eyebrow" id="svc-faq">Питання й відповіді</h2>
       <div class="roama-accordion" data-roama-accordion>
