@@ -92,27 +92,37 @@
     var line = doc.createElement('tr');
     row.forEach(function (cell) {
       head.appendChild(el(doc, 'th', '', String(cell.label)));
-      line.appendChild(el(doc, 'td', '', String(cell.value)));
+      var td = el(doc, 'td', '', String(cell.value));
+      if (td.style) td.style.whiteSpace = 'pre-line'; // an order is a list, one item per line
+      line.appendChild(td);
     });
     table.appendChild(head);
     table.appendChild(line);
     box.appendChild(table);
   }
 
-  function waitForStart(cfg, nonce, status, fetchFn, timer) {
+  function waitForStart(cfg, nonce, status, fetchFn, timer, win) {
     var tries = 0;
+    var done = false;
     function look() {
       tries += 1;
-      if (tries > 36) return; // 3 minutes; the 5-minute trigger still delivers later
+      if (done || tries > 36) return; // 3 minutes; the trigger (every minute) still delivers later
       fetchFn(cfg.endpoint + '?n=' + nonce, { credentials: 'omit' })
         .then(function (res) { return res.json(); })
         .then(function (data) {
-          if (data && data.delivered) status.textContent = cfg.texts.delivered;
-          else timer(look, 5000);
+          if (data && data.delivered) {
+            done = true;
+            status.textContent = cfg.texts.delivered;
+          } else timer(look, 5000);
         })
         .catch(function () { timer(look, 5000); });
     }
     timer(look, 5000);
+    // back from the Telegram app (a phone sleeps the page meanwhile): look at once
+    var doc = win && win.document;
+    if (doc && doc.addEventListener) {
+      doc.addEventListener('visibilitychange', function () { if (!done && doc.visibilityState === 'visible') look(); });
+    }
   }
 
   function attach(form, win) {
@@ -155,7 +165,7 @@
         a.rel = 'noopener';
         a.addEventListener('click', function () { status.textContent = cfg.texts.waiting; });
         result.appendChild(a);
-        waitForStart(cfg, link.slice(link.length - 32), status, fetchFn, timer);
+        waitForStart(cfg, link.slice(link.length - 32), status, fetchFn, timer, win);
       }
       result.hidden = false;
       form.reset();

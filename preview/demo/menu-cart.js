@@ -24,6 +24,9 @@
     return out;
   }
 
+  // TASK-0789 fix (Owner 30.11): the quantity as the bot writes it, «×2»
+  function label(qty) { return '×' + qty; }
+
   function wire(cfg, cart) {
     return lines(cfg, cart).map(function (l) { return l.item.name + ' × ' + l.qty; }).join('; ');
   }
@@ -52,7 +55,11 @@
       chosen.forEach(function (l) {
         var li = doc.createElement('li');
         var what = doc.createElement('span');
-        what.textContent = l.item.name + ' × ' + l.qty;
+        what.textContent = l.item.name + ' ';
+        var qty = doc.createElement('b');
+        qty.className = 'menu-demo__line-qty';
+        qty.textContent = label(l.qty);
+        what.appendChild(qty);
         var price = doc.createElement('span');
         price.textContent = money(cfg, l.cents);
         li.appendChild(what);
@@ -116,7 +123,7 @@
     });
   }
 
-  root.MenuCart = { money: money, lines: lines, wire: wire, total: total, init: init };
+  root.MenuCart = { money: money, lines: lines, wire: wire, total: total, label: label, init: init };
   if (root.document && !root.MenuCartNoAuto) {
     var start = function () { init(root.document); };
     if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', start);
