@@ -15,6 +15,7 @@
     cfg.fields.forEach(function (f) {
       var el = form.elements[f.name];
       if (!el) return;
+      if (el.disabled) { out[f.name] = ''; return; } // TASK-0789 fix: a hidden show_if field is never sent
       out[f.name] = f.type === 'checkbox' ? (el.checked ? '1' : '') : String(el.value || '');
     });
     var trap = form.elements[cfg.honeypot];
@@ -37,7 +38,44 @@
     return row.map(function (cell, i) {
       var f = cfg.fields[i];
       var value = String(cell.value);
-      return { label: f.label, value: (f.show && f.show[value]) || value };
+      return { label: f.label, value: (f.show && f.show[value]) || value, hide: !!f.show_if && value === '' };
+    }).filter(function (cell) { return !cell.hide; }) // an address the choice did not ask for: no empty column
+      .map(function (cell) { return { label: cell.label, value: cell.value }; });
+  }
+
+  // TASK-0789 fix: the show_if fields (e.g. the delivery address) shown for these values of their select fields.
+  function shown(cfg, values) {
+    return cfg.fields.filter(function (f) {
+      return f.show_if && values[f.show_if.field] === f.show_if.value;
+    }).map(function (f) { return f.name; });
+  }
+
+  // Shows and hides the show_if boxes from the selects' values: a hidden box is disabled too (not sent, not checked by
+  // the form module, which skips fields that do not validate). A newly shown box is announced in its live note; the
+  // focus stays on the select.
+  function syncShown(form, cfg, announce) {
+    var values = {};
+    cfg.fields.forEach(function (f) {
+      if (f.show_if && form.elements[f.show_if.field]) values[f.show_if.field] = String(form.elements[f.show_if.field].value || '');
+    });
+    var on = shown(cfg, values);
+    var said = {};
+    cfg.fields.forEach(function (f) {
+      if (!f.show_if) return;
+      var el = form.elements[f.name];
+      var box = el && el.closest ? el.closest('[data-show-if]') : null;
+      if (!el || !box) return;
+      var show = on.indexOf(f.name) >= 0;
+      var was = !box.hidden;
+      box.hidden = !show;
+      el.disabled = !show;
+      var note = form.querySelector('[data-lead-demo-reveal="' + f.show_if.field + '"]');
+      if (!note) return;
+      if (!show) { if (!said[f.show_if.field]) note.textContent = ''; return; }
+      if (announce && !was && !said[f.show_if.field] && cfg.texts.revealed) {
+        said[f.show_if.field] = true;
+        note.textContent = cfg.texts.revealed.replace('{label}', f.label);
+      }
     });
   }
 
@@ -189,6 +227,15 @@
     }
 
     form.addEventListener('focusin', takeToken, { once: true });
+    if (cfg.fields.some(function (f) { return f.show_if; })) {
+      form.addEventListener('change', function (event) {
+        var name = event.target && event.target.name;
+        if (cfg.fields.some(function (f) { return f.show_if && f.show_if.field === name; })) syncShown(form, cfg, true);
+      });
+      // after a sent order the form resets: the boxes follow the reset selects (after the reset has happened)
+      form.addEventListener('reset', function () { timer(function () { syncShown(form, cfg, false); }, 0); });
+      syncShown(form, cfg, false); // a value the browser restored (back button) shows its box at once
+    }
     form.addEventListener('roama:form:submit', function (event) {
       event.preventDefault();
       go();
@@ -213,7 +260,7 @@
   }
 
   root.LeadDemo = {
-    payload: payload, localRow: localRow, pageRow: pageRow, send: send, issue: issue, safeLink: safeLink, message: message,
+    payload: payload, localRow: localRow, pageRow: pageRow, shown: shown, send: send, issue: issue, safeLink: safeLink, message: message,
     localDemo: localDemo, init: init,
   };
   if (root.document && !root.LeadDemoNoAuto) {
