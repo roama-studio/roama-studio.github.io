@@ -39,8 +39,8 @@
 <script>try{if(sessionStorage.getItem('roama-curtain')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('is-entering');sessionStorage.removeItem('roama-curtain')}catch(e){}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","name":"3D-Objekt im ersten Bildschirm","description":"Ein 3D-Objekt im ersten Bildschirm Ihrer Website – wie das ROAMA-Medaillon auf unserer Startseite. Gemacht vom Studio ROAMA. Preis nach Briefing.","url":"https://roama-studio.github.io/preview/de/services/3d-hero/","provider":{"@type":"Organization","@id":"https://roama-studio.github.io/preview/#studio","name":"ROAMA","url":"https://roama-studio.github.io/preview/"},"areaServed":[{"@type":"Country","name":"Ukraine"},{"@type":"Country","name":"Germany"}]}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Macht das die Website langsam?","acceptedAnswer":{"@type":"Answer","text":"Das berücksichtigen wir im Pflichtenheft. Auf unserer Website gibt es für Smartphones eine leichtere Variante, und wer Animationen im System abgeschaltet hat, sieht ein statisches Bild ohne Bewegung."}},{"@type":"Question","name":"Geht das auch für eine bestehende Website?","acceptedAnswer":{"@type":"Answer","text":"Ja, ein 3D-Objekt lässt sich zu einer bestehenden Website hinzufügen. Was dafür nötig ist, sehen wir nach einem Blick auf die Seite."}}]}</script>
-  <script type="module" crossorigin src="../../../assets/roama-CSOyxKTo.js"></script>
-  <link rel="stylesheet" crossorigin href="../../../assets/roama-BM0B2RAW.css">
+  <script type="module" crossorigin src="../../../assets/roama-CaJLO1GJ.js"></script>
+  <link rel="stylesheet" crossorigin href="../../../assets/roama--kXFLu_h.css">
   <link rel="preload" href="../../../assets/Onest-Variable-C_399t6n.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../../../assets/Unbounded-Variable-I12xPPHz.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -141,6 +141,32 @@
         <div class="block__body"><p>Erzählen Sie, welches Objekt Ihres sein könnte: Produkt, Symbol, Zeichen. Senden Sie Ihr Logo und Beispiele, die Ihnen gefallen. Haben Sie keine Idee, schlagen wir im Briefing etwas vor.</p></div>
       </section>
     </div>
+    <section class="sec roama-container plan3d-block" id="demo" aria-labelledby="demo-title">
+      <p class="eyebrow">Demo</p>
+      <h2 class="display sec__title" id="demo-title" data-len="l" style="--lw: 13">Selbst ausprobieren: Tisch wählen und die Aussicht sehen</h2>
+      <p class="lead">Die Seeterrasse eines erfundenen Restaurants als 3D-Plan. Wählen Sie einen Platz per Button oder tippen Sie auf einen Tisch: Die Kamera fliegt in einer ruhigen Bewegung hin und zeigt die Aussicht genau von dort. So lassen sich auch ein Hotelzimmer mit Blick aus dem Fenster, eine Wohnung mit Balkon oder die Bereiche einer Ferienanlage zeigen.</p>
+      <div class="plan3d" data-plan3d>
+        <div class="plan3d__stage">
+          <scene-3d class="plan3d__scene" mode="choice" src="/preview/3d-plan/scene-3d.json" label="3D-Plan einer Restaurantterrasse am See"></scene-3d>
+          <noscript><img class="plan3d__poster" src="../../../3d-plan/models/poster.webp" width="1600" height="1000" alt="3D-Plan einer Restaurantterrasse am See"></noscript>
+          <button class="plan3d__back" type="button" data-plan3d-back hidden>← Zum Plan</button>
+        </div>
+        <div class="plan3d__panel">
+          <p class="plan3d__zones-title" id="plan3d-zones">Platz wählen</p>
+          <ul class="plan3d__zones" aria-labelledby="plan3d-zones"><li><button class="plan3d__zone" type="button" data-spot="window" aria-pressed="false" aria-controls="plan3d-info" disabled>Tisch am Wasser</button></li><li><button class="plan3d__zone" type="button" data-spot="round" aria-pressed="false" aria-controls="plan3d-info" disabled>Runder Tisch für vier</button></li><li><button class="plan3d__zone" type="button" data-spot="long" aria-pressed="false" aria-controls="plan3d-info" disabled>Langer Tisch unter der Pergola</button></li><li><button class="plan3d__zone" type="button" data-spot="lounge" aria-pressed="false" aria-controls="plan3d-info" disabled>Lounge am Feuer</button></li><li><button class="plan3d__zone" type="button" data-spot="bar" aria-pressed="false" aria-controls="plan3d-info" disabled>Bar</button></li></ul>
+          <div class="plan3d__info" id="plan3d-info" aria-live="polite">
+            <h3 class="plan3d__name" data-plan3d-name>Plan der Terrasse</h3>
+            <p class="plan3d__text" data-plan3d-text>Fünf Plätze zur Wahl. Wählen Sie einen, um die Aussicht von dort zu sehen.</p>
+          </div>
+          <p class="plan3d__actions"><a class="button" href="/preview/de/contact/" data-roama-dialog-open="order" data-order="3d-hero">So etwas für meine Website</a></p>
+          <noscript><p class="plan3d__text">Der Kameraflug braucht JavaScript, darum ist hier nur das Bild des Terrassenplans zu sehen.</p></noscript>
+        </div>
+        <script type="application/json" data-plan3d-texts>{"plan":["Plan der Terrasse","Fünf Plätze zur Wahl. Wählen Sie einen, um die Aussicht von dort zu sehen."],"window":["Tisch am Wasser","Für zwei, direkt am Geländer: vor Ihnen nur der See und die Hügel."],"round":["Runder Tisch für vier","Mitten auf der Terrasse: das Wasser vorn, die Lichterkette über Ihnen."],"long":["Langer Tisch unter der Pergola","Für acht, für Gruppen: Lichterkette über dem Tisch, rechts der See."],"lounge":["Lounge am Feuer","Ein niedriges Sofa, die Feuerschale direkt vor Ihnen, dahinter das Wasser."],"bar":["Bar","Vom hohen Hocker sehen Sie die ganze Terrasse und den See."]}</script>
+      </div>
+      <p class="lead-demo-block__more">Ihren Ort modellieren wir nach Plan und Fotos, bauen eine leichte Version für Smartphones und setzen den Block auf Ihre Website. Auf Ihrer Website führt der Button neben der Aussicht zu Ihrer Buchung oder Anfrage, hier öffnet er unser Bestellformular. <a class="link-arrow" href="/preview/de/demos/">Alle Demos</a></p>
+    </section>
+    <script type="module" src="../../../3d-plan/scene-3d/scene-3d.js"></script>
+    <script type="module" src="../../../demo/plan3d.js"></script>
     <section class="faq roama-container" aria-labelledby="svc-faq">
       <h2 class="eyebrow" id="svc-faq">Fragen und Antworten</h2>
       <div class="roama-accordion" data-roama-accordion>

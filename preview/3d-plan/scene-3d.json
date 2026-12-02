@@ -1,0 +1,188 @@
+{
+  "name": "Lake terrace",
+  "models": {
+    "desktop": "models/desktop.glb",
+    "mobile": "models/mobile.glb"
+  },
+  "poster": "models/poster.webp",
+  "aspect": 1.6,
+  "frame": {
+    "width": 0.9994,
+    "height": 0.999
+  },
+  "phone_aspect": 1.6,
+  "background": null,
+  "camera": {
+    "position": [
+      0,
+      -13.5,
+      10
+    ],
+    "target": [
+      0,
+      1.4,
+      0.2
+    ],
+    "fov": 44
+  },
+  "scroll": null,
+  "spots": [
+    {
+      "id": "window",
+      "node": "zone_window",
+      "camera": {
+        "position": [
+          3.12,
+          1.7,
+          1.72
+        ],
+        "target": [
+          2.2,
+          20,
+          1.1
+        ],
+        "fov": 62
+      },
+      "still": "models/view-window.webp"
+    },
+    {
+      "id": "round",
+      "node": "zone_round",
+      "camera": {
+        "position": [
+          -0.35,
+          0.1,
+          1.72
+        ],
+        "target": [
+          2.4,
+          15,
+          0.9
+        ],
+        "fov": 62
+      },
+      "still": "models/view-round.webp"
+    },
+    {
+      "id": "long",
+      "node": "zone_long",
+      "camera": {
+        "position": [
+          -4.25,
+          -2.25,
+          1.72
+        ],
+        "target": [
+          4.5,
+          7,
+          1
+        ],
+        "fov": 62
+      },
+      "still": "models/view-long.webp"
+    },
+    {
+      "id": "lounge",
+      "node": "zone_lounge",
+      "camera": {
+        "position": [
+          3,
+          -2.6,
+          1.5
+        ],
+        "target": [
+          2.6,
+          14,
+          1
+        ],
+        "fov": 62
+      },
+      "still": "models/view-lounge.webp"
+    },
+    {
+      "id": "bar",
+      "node": "zone_bar",
+      "camera": {
+        "position": [
+          -3.73,
+          1,
+          1.95
+        ],
+        "target": [
+          3.5,
+          10,
+          1
+        ],
+        "fov": 62
+      },
+      "still": "models/view-bar.webp"
+    }
+  ],
+  "lighting": {
+    "preset": "cinematic",
+    "ambient": 0.06,
+    "exposure": 0.85,
+    "lights": [
+      {
+        "name": "key",
+        "position": [
+          -268.8,
+          -153.091799,
+          9.889381
+        ],
+        "color": "#fff4e6",
+        "intensity": 6.70768,
+        "shadow": false
+      },
+      {
+        "name": "rim",
+        "position": [
+          211.2,
+          16.149391,
+          197.325076
+        ],
+        "color": "#dfe9ff",
+        "intensity": 9.1146,
+        "shadow": true
+      },
+      {
+        "name": "fill",
+        "position": [
+          115.2,
+          -275.50098,
+          -1.522557
+        ],
+        "color": "#ffffff",
+        "intensity": 0.782729,
+        "shadow": false
+      }
+    ],
+    "tone": "agx",
+    "environment": {
+      "file": "models/environment.hdr",
+      "intensity": 1,
+      "rotation": 0,
+      "name": "overcast"
+    }
+  },
+  "glow": [
+    {
+      "color": "#ff8a3d",
+      "power": 60,
+      "flicker": 0.3,
+      "node": "fire",
+      "intensity": 3.819719
+    }
+  ],
+  "steam": [],
+  "ripple": [],
+  "water": [
+    "water"
+  ],
+  "contact": null,
+  "post": {
+    "bloom": 0.35,
+    "grain": 0.02,
+    "vignette": 0.15
+  }
+}
