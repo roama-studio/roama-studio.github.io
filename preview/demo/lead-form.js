@@ -10,8 +10,10 @@
 (function (root) {
   'use strict';
 
-  function payload(form, cfg, token, page) {
+  // TASK-0909: `lang` = the page's own <html lang>: the bot answers in it (the server takes only uk / de / en)
+  function payload(form, cfg, token, page, lang) {
     var out = { _tk: String(token || ''), _page: String(page || '').slice(0, 300) };
+    if (lang) out._lang = String(lang).slice(0, 35);
     cfg.fields.forEach(function (f) {
       var el = form.elements[f.name];
       if (!el) return;
@@ -230,7 +232,8 @@
       form.setAttribute('aria-busy', 'true');
       if (button) button.disabled = true;
       follow(status, { focus: false, change: function () { status.textContent = cfg.texts.sending; } });
-      var body = payload(form, cfg, '', win.location.href);
+      var html = doc && doc.documentElement;
+      var body = payload(form, cfg, '', win.location.href, (html && html.getAttribute('lang')) || form.getAttribute('lang'));
       takeToken().then(function (t) {
         body._tk = t.token;
         var wait = Math.max(0, cfg.min_ms + 300 - (Date.now() - t.at)); // the server counts from the token's time

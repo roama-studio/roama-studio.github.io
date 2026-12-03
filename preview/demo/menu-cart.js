@@ -8,9 +8,11 @@
 (function (root) {
   'use strict';
 
+  // «45 ₴», «2,20 €»; English (TASK-0909) «€2.20», as receiver.gs ldMoney writes it
   function money(cfg, cents) {
-    var whole = cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2).replace('.', ',');
-    return whole + ' ' + cfg.currency;
+    var en = cfg.lang === 'en';
+    var whole = cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2).replace('.', en ? '.' : ',');
+    return en ? cfg.currency + whole : whole + ' ' + cfg.currency;
   }
 
   // The cart's items in the menu's order: only known ids, whole quantities 1..max_qty, at most max_lines.
