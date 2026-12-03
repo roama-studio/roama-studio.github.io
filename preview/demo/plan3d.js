@@ -40,11 +40,20 @@ if (block) {
     scene.fly(next);
   };
 
+  // TASK-0904: a zone button below the 3D (phones): the view follows the camera to the stage (window.viewFollow)
+  const stage = block.querySelector('.plan3d__stage') ?? scene;
+  const follow = () => window.viewFollow?.(stage, { focus: false });
   for (const zone of zones) {
     zone.disabled = false;
-    zone.addEventListener('click', () => choose(zone.dataset.spot));
+    zone.addEventListener('click', () => {
+      choose(zone.dataset.spot);
+      follow();
+    });
   }
-  back.addEventListener('click', () => choose(current)); // the chosen place again = the plan
+  back.addEventListener('click', () => {
+    choose(current); // the chosen place again = the plan
+    follow();
+  });
   scene.addEventListener('scene-pick', (event) => {
     const id = event.detail?.id;
     if (id && id !== current) choose(id);

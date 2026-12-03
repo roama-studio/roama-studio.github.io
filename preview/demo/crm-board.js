@@ -190,6 +190,15 @@ function crmCsv(board, stageNames, head) {
   var KEY = 'crm-demo:' + P.id + ':' + P.lang;
   var S = { mode: P.endpoint ? 'fresh' : 'local', sid: '', until: '', board: null, open: '', q: '', due: false, pending: 0 };
   var chain = Promise.resolve();
+
+  // TASK-0904: a host page that offers window.viewFollow (our site) keeps the eye on the result of an action (it keeps the pressed
+  // control under the finger through a redraw, brings a moved or opened card into view); elsewhere it just changes
+  function follow(target, opts) {
+    var f = window.viewFollow;
+    if (typeof f === 'function') { f(target, opts); return; }
+    if (opts && opts.change) opts.change();
+  }
+  function cardOf(id) { return root.querySelector('.crm-card[data-id="' + String(id).replace(/"/g, '') + '"]'); }
   var modeLine = root.querySelector('[data-crm-mode]');
   var app = document.createElement('div');
   app.className = 'crm-demo__app';
@@ -318,7 +327,10 @@ function crmCsv(board, stageNames, head) {
   function move(id, stage) {
     var lead = find(id);
     if (!lead || lead.s === stage) return;
-    if (change({ op: 'move', id: id, stage: stage })) say(announce, fill(T.moved, { name: lead.n, stage: P.stage_names[stage] }));
+    // the card goes to another column (on a phone that column may be off to the side): the view follows the card
+    follow(function () { return cardOf(id); }, { focus: false, change: function () {
+      if (change({ op: 'move', id: id, stage: stage })) say(announce, fill(T.moved, { name: lead.n, stage: P.stage_names[stage] }));
+    } });
   }
 
   function find(id) { for (var i = 0; i < S.board.leads.length; i += 1) if (S.board.leads[i].id === id) return S.board.leads[i]; return null; }
@@ -433,7 +445,12 @@ function crmCsv(board, stageNames, head) {
       el('div', { className: 'crm-card__actions' }, [arrow(prev, 'prev'),
         el('button', { className: 'crm-card__open', type: 'button', 'aria-expanded': open ? 'true' : 'false', 'aria-controls': 'crm-d-' + lead.id,
           'data-focus': 'open:' + lead.id, text: open ? T.close : T.open,
-          on: { click: function () { S.open = open ? '' : lead.id; draw(); } } }),
+          on: { click: function () {
+            S.open = open ? '' : lead.id;
+            // the opened details (or the closed card) are the result; the button stays under the finger meanwhile
+            follow(function () { var c = cardOf(lead.id); return c && (c.querySelector('.crm-card__detail') || c); },
+              { anchor: function () { return root.querySelector('[data-focus="open:' + lead.id + '"]'); }, change: draw, focus: false });
+          } } }),
         arrow(next, 'next')]),
     ];
     if (open) kids.push(detail(lead, state));
@@ -471,9 +488,10 @@ function crmCsv(board, stageNames, head) {
         S.open = '';
         if (!change({ op: 'del', id: lead.id })) return;
         say(announce, fill(T.deleted, { name: lead.n }));
-        // focus goes to the heading of the column the deal was in
+        // focus goes to the heading of the column the deal was in (and the view with it)
         var f = root.querySelector('[data-focus="col:' + lead.s + '"]');
-        if (f) f.focus();
+        if (f && window.viewFollow) follow(f, {});
+        else if (f) f.focus();
       } } }),
     ]);
   }
@@ -521,7 +539,11 @@ function crmCsv(board, stageNames, head) {
     var focus = active ? active.getAttribute('data-focus') : null;
     var caret = null;
     try { if (active && typeof active.selectionStart === 'number') caret = [active.id, active.selectionStart, active.selectionEnd]; } catch (e) { caret = null; }
-    build();
+    // the whole block is drawn anew: the focused control (or the field being typed in) keeps its place on the screen
+    follow(null, { scroll: false, change: build, anchor: function () {
+      if (active && active.isConnected) return active;
+      return focus ? root.querySelector('[data-focus="' + focus.replace(/"/g, '') + '"]') : null;
+    } });
     Object.keys(drafts).forEach(function (id) {
       if ((state.clear || []).indexOf(id) >= 0) return;
       var n = document.getElementById(id);
@@ -576,3 +598,196 @@ function crmCsv(board, stageNames, head) {
     });
   }
 })();
+
+/*! © ROAMA. All rights reserved. */
+// TASK-0904: after an action that collapses, expands or replaces a block of a page script (a queue ticket, an order
+// that is sent, a booking window, a moved card), the view follows the result instead of staying where the old, longer
+// block was (on an iPhone the page kept its place and the result was out of sight). Plain ES5, no library, no brand.
+// The page scripts of our templates (tools/*/engine) call window.viewFollow(target, options) when it exists; their
+// builds put this file in front of them, so every client page has it. A host page may set its own window.viewFollow
+// first or later (a site with its own scroll and header): this file never replaces one that is there.
+//   target  - the element that shows the result, or a function returning it (read after the change)
+//   change  - a function that changes the block; it runs at once, inside the helper
+//   hold    - an element whose height is kept (min-height) while it changes, until the page has glided to the result:
+//             a long block that gets short never pulls the page up under the finger (iOS Safari has no scroll anchoring)
+//   anchor  - an element (or a function giving the new one) whose place on the screen stays put through the change
+//   focus   - true (default): the result takes the focus (tabindex -1, preventScroll: no second scroll)
+//   scroll  - false: only hold/anchor, no glide (the result is the pressed row itself)
+// It glides only when the result is not fully on screen, below a sticky or fixed header (or scroll-padding-top), with
+// the page's Lenis when it has one (window.lenis), native smooth scroll otherwise, instantly with «reduce motion».
+// ViewFollow.create(host) makes one with the host's own header: host.topEdge() -> px, host.reduced() -> boolean
+// (missing parts use the defaults above).
+(function (root) {
+  'use strict';
+  var MARGIN = 16;
+  var SETTLE_FRAMES = 8; // native smooth scroll has no reliable «done» event on iOS: wait for 8 quiet frames
+  var SETTLE_MAX_MS = 1800;
+
+  function create(host) {
+    host = host || {};
+    var win = root;
+    var doc = win.document;
+    var held = []; // [{ el, prev min-height, id of the latest follow that holds it }]
+    var seq = 0;
+
+    function pick(x) {
+      var el = typeof x === 'function' ? x() : x;
+      return el && el.isConnected !== false && el.getBoundingClientRect && doc.documentElement.contains(el) ? el : null;
+    }
+
+    function reduced() {
+      if (host.reduced) return !!host.reduced();
+      return !!(win.matchMedia && win.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    // the top edge a result must clear: a sticky/fixed bar at the top of the screen, or the page's scroll-padding-top
+    function topEdge() {
+      if (host.topEdge) return host.topEdge();
+      var edge = parseFloat(win.getComputedStyle(doc.documentElement).scrollPaddingTop) || 0;
+      var node = doc.elementFromPoint ? doc.elementFromPoint(win.innerWidth / 2, 2) : null;
+      for (; node && node !== doc.body && node !== doc.documentElement; node = node.parentElement) {
+        var pos = win.getComputedStyle(node).position;
+        if (pos === 'fixed' || pos === 'sticky') {
+          var r = node.getBoundingClientRect();
+          if (r.top <= 2 && r.height < win.innerHeight / 3) edge = Math.max(edge, r.bottom);
+          break;
+        }
+      }
+      return edge;
+    }
+
+    function viewHeight() { return win.visualViewport ? win.visualViewport.height : win.innerHeight; }
+
+    // how far the page must move so the element is on screen (0 = it already is)
+    function distance(el) {
+      var r = el.getBoundingClientRect();
+      var top = topEdge() + MARGIN;
+      var bottom = viewHeight() - MARGIN;
+      var room = bottom - top;
+      if (r.height > room) return r.top < top || r.top > top + room * 0.25 ? r.top - top : 0; // taller than the screen
+      if (r.top < top) return r.top - top;
+      if (r.bottom > bottom) return r.bottom - bottom;
+      return 0;
+    }
+
+    function lenis() { return win.lenis && win.lenis.scrollTo ? win.lenis : null; }
+
+    function jump(y) {
+      var l = lenis();
+      if (l) l.scrollTo(y, { immediate: true, force: true });
+      else win.scrollTo({ top: y, behavior: 'auto' });
+    }
+
+    // runs done() once the glide has ended
+    function glide(y, done) {
+      var immediate = reduced();
+      var finished = false;
+      function finish() { if (!finished) { finished = true; done(); } }
+      var l = lenis();
+      if (l) {
+        // a native jump Lenis has not seen (find in page, a focus) would start it from a stale place: sync first
+        if (l.isScrolling !== 'smooth' && typeof l.reset === 'function' && Math.abs(l.animatedScroll - l.actualScroll) >= 1) l.reset();
+        l.scrollTo(y, { immediate: immediate, onComplete: finish });
+        win.setTimeout(finish, SETTLE_MAX_MS); // a finger that stops the glide: it never completes
+        return;
+      }
+      win.scrollTo({ top: y, behavior: immediate ? 'auto' : 'smooth' });
+      var start = Date.now();
+      var last = win.scrollY;
+      var quiet = 0;
+      function tick() {
+        var now = win.scrollY;
+        quiet = Math.abs(now - last) < 0.5 ? quiet + 1 : 0;
+        last = now;
+        if (quiet >= SETTLE_FRAMES || Date.now() - start > SETTLE_MAX_MS) finish();
+        else win.requestAnimationFrame(tick);
+      }
+      win.requestAnimationFrame(tick);
+    }
+
+    function entry(el) { for (var i = 0; i < held.length; i += 1) if (held[i].el === el) return held[i]; return null; }
+    function hold(el, id) {
+      var e = entry(el);
+      var h = el.getBoundingClientRect().height;
+      if (e) e.id = id;
+      else held.push({ el: el, prev: el.style.minHeight, id: id });
+      el.style.minHeight = Math.ceil(h) + 'px';
+    }
+    function release(el, id) {
+      var e = entry(el);
+      if (!e || e.id !== id) return; // a newer action holds it now
+      held.splice(held.indexOf(e), 1);
+      el.style.minHeight = e.prev;
+    }
+
+    function focusOn(el) {
+      if (el.contains(doc.activeElement)) return;
+      if (!el.matches('a[href], button, input, select, textarea, [tabindex]')) el.setAttribute('tabindex', '-1');
+      try { el.focus({ preventScroll: true }); } catch (e) { /* an old browser: no focus rather than a second jump */ }
+    }
+
+    // a result inside a box that scrolls sideways (a board on a phone): the box brings it in first
+    function sideways(el, immediate) {
+      for (var box = el.parentElement; box && box !== doc.body; box = box.parentElement) {
+        if (box.scrollWidth <= box.clientWidth + 1) continue;
+        var ox = win.getComputedStyle(box).overflowX;
+        if (ox !== 'auto' && ox !== 'scroll') continue;
+        var b = box.getBoundingClientRect();
+        var r = el.getBoundingClientRect();
+        var dx = 0;
+        if (r.width > b.width || r.left < b.left) dx = r.left - b.left - MARGIN / 2;
+        else if (r.right > b.right) dx = r.right - b.right + MARGIN / 2;
+        if (Math.abs(dx) >= 1) box.scrollTo({ left: box.scrollLeft + dx, behavior: immediate ? 'auto' : 'smooth' });
+        return;
+      }
+    }
+
+    return function follow(target, options) {
+      options = options || {};
+      // only a follow that scrolls or holds counts as «the latest»: an inner redraw that keeps its anchor does not
+      var id = options.scroll === false && !options.hold ? 0 : (seq += 1);
+      var holdEl = pick(options.hold);
+      var anchorBefore = pick(options.anchor);
+      var anchorTop = anchorBefore ? anchorBefore.getBoundingClientRect().top : null;
+      if (holdEl) hold(holdEl, id);
+      try {
+        if (options.change) options.change();
+      } finally {
+        // the pressed control stays where the finger is (a browser with scroll anchoring may have done it already)
+        var anchorAfter = anchorTop === null ? null : pick(options.anchor);
+        if (anchorAfter) {
+          var shift = anchorAfter.getBoundingClientRect().top - anchorTop;
+          if (Math.abs(shift) >= 1) jump(win.scrollY + shift);
+        }
+      }
+      // letting the held height go can move the result inside its block (a centred phone screen): the page moves
+      // with it in the same frame, so the result stays where the eye is and only what is below it closes up
+      function end() {
+        if (!holdEl) return;
+        var el = pick(target);
+        var before = el ? el.getBoundingClientRect().top : null;
+        release(holdEl, id);
+        if (before === null) return;
+        var moved = el.getBoundingClientRect().top - before;
+        if (Math.abs(moved) >= 1) jump(Math.max(0, win.scrollY + moved));
+      }
+      if (options.scroll === false) { end(); return; }
+      // after the change has settled: resets and redraws of the page scripts run a tick later (setTimeout 0)
+      win.setTimeout(function () {
+        win.requestAnimationFrame(function () {
+          if (id !== seq) { end(); return; } // a newer action follows its own result
+          var el = pick(target);
+          if (!el) { end(); return; }
+          if (options.focus !== false) focusOn(el);
+          sideways(el, reduced());
+          var dy = distance(el);
+          if (Math.abs(dy) < 1) end();
+          else glide(Math.max(0, win.scrollY + dy), end);
+        });
+      }, 0);
+    };
+  }
+
+  root.ViewFollow = { create: create, version: 1 };
+  if (root.document && typeof root.viewFollow !== 'function') root.viewFollow = create();
+})(typeof window !== 'undefined' ? window : globalThis);

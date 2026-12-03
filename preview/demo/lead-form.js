@@ -163,6 +163,14 @@
     }
   }
 
+  // TASK-0904: a host page that offers window.viewFollow (our site) keeps the eye on the result of an action (it holds the block's
+  // height, keeps the pressed button under the finger, glides to the result); anywhere else the change just happens
+  function follow(target, opts) {
+    var f = root.viewFollow;
+    if (typeof f === 'function') { f(target, opts); return; }
+    if (opts && opts.change) opts.change();
+  }
+
   function attach(form, win) {
     var doc = form.ownerDocument;
     var cfg = JSON.parse(form.querySelector('script[data-lead-demo-config]').textContent);
@@ -181,7 +189,14 @@
       return token;
     }
 
+    // TASK-0904: the answer (the sent row, or the line that says what happened) is what the visitor looks at next;
+    // the form keeps its height while it resets (a menu cart or a booking empties a tick later)
     function finish(answer, body) {
+      follow(function () { return result.hidden ? status : result; }, { hold: form, change: function () { finishNow(answer, body); },
+        focus: !!(answer && answer.ok) || localDemo(cfg, answer) });
+    }
+
+    function finishNow(answer, body) {
       busy = false;
       form.removeAttribute('aria-busy');
       if (button) button.disabled = false;
@@ -214,7 +229,7 @@
       busy = true;
       form.setAttribute('aria-busy', 'true');
       if (button) button.disabled = true;
-      status.textContent = cfg.texts.sending;
+      follow(status, { focus: false, change: function () { status.textContent = cfg.texts.sending; } });
       var body = payload(form, cfg, '', win.location.href);
       takeToken().then(function (t) {
         body._tk = t.token;

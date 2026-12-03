@@ -72,6 +72,14 @@
     };
   }
 
+  // TASK-0904: a host page that offers window.viewFollow (our site) keeps the eye on the result of an action (it holds the block's
+  // height, keeps the pressed button under the finger, glides to the result); anywhere else the change just happens
+  function follow(target, opts) {
+    var f = root.viewFollow;
+    if (typeof f === 'function') { f(target, opts); return; }
+    if (opts && opts.change) opts.change();
+  }
+
   function attach(box, win) {
     var doc = box.ownerDocument;
     var cfg = JSON.parse(box.querySelector('script[data-shop-demo-config]').textContent);
@@ -144,12 +152,15 @@
     // the order without payment: shown here only, nothing sent; `why` = the note when the server could not take it
     function local(why) {
       var list = items(cfg, cart);
-      status.textContent = (why ? why + ' ' : '') + t.local_done;
-      summary(t.order_title, list, total(cfg, cart));
-      cart = {};
-      keep.clear();
-      busy = false;
-      draw();
+      // TASK-0904: the order summary is the result; the cart empties above it, the block keeps its height meanwhile
+      follow(result, { hold: box, change: function () {
+        status.textContent = (why ? why + ' ' : '') + t.local_done;
+        summary(t.order_title, list, total(cfg, cart));
+        cart = {};
+        keep.clear();
+        busy = false;
+        draw();
+      } });
     }
 
     function post(body) {
@@ -173,7 +184,7 @@
       if (busy) return;
       var list = items(cfg, cart);
       result.hidden = true;
-      if (!list.length) { status.textContent = t.need; return; }
+      if (!list.length) { follow(status, { focus: false, change: function () { status.textContent = t.need; } }); return; }
       if (!cfg.endpoint || !fetchFn) { local(''); return; }
       busy = true;
       draw();
@@ -196,8 +207,10 @@
           if (LOCAL.indexOf(code) >= 0 || !answer) { local(t.errors[code] || ''); return; }
         }
         busy = false;
-        draw();
-        status.textContent = (t.errors && t.errors[code]) || t.error;
+        follow(status, { focus: false, change: function () {
+          draw();
+          status.textContent = (t.errors && t.errors[code]) || t.error;
+        } });
       });
     }
 
@@ -220,17 +233,20 @@
           return;
         }
         clean();
-        if (a.ok && a.paid && Array.isArray(a.items) && typeof a.total === 'number') {
-          cart = {};
-          keep.clear();
-          status.textContent = t.paid;
-          summary(t.order_title, a.items, a.total);
-        } else if (a.ok) {
-          status.textContent = t.unpaid;
-        } else {
-          status.textContent = (t.errors && t.errors[a.error]) || t.error;
-        }
-        draw();
+        // back from the payment page: the view goes to what happened to the order
+        follow(function () { return result.hidden ? status : result; }, { hold: box, focus: !!(a.ok && a.paid), change: function () {
+          if (a.ok && a.paid && Array.isArray(a.items) && typeof a.total === 'number') {
+            cart = {};
+            keep.clear();
+            status.textContent = t.paid;
+            summary(t.order_title, a.items, a.total);
+          } else if (a.ok) {
+            status.textContent = t.unpaid;
+          } else {
+            status.textContent = (t.errors && t.errors[a.error]) || t.error;
+          }
+          draw();
+        } });
       });
     }
 
@@ -251,7 +267,8 @@
       }
       status.textContent = '';
       takeToken();
-      draw();
+      // the result is the row itself (its count): it stays under the finger while the cart lines change
+      follow(null, { anchor: btn, change: draw, scroll: false });
       // the one announcement of a cart change: the item, its quantity, the total
       if (say) say.textContent = byId[id].name + ' × ' + (cart[id] || 0) + '. ' + t.total + ': ' + money(total(cfg, cart), cfg.currency_sign);
     });

@@ -43,12 +43,19 @@ for (const root of document.querySelectorAll('.logo-demo')) {
     replay.disabled = true;
     note.hidden = false;
   }
+  // TASK-0904: on a page that offers window.viewFollow (our site) the view follows the drawn logo when it is off screen
+  const stage = svg.closest('.logo-demo__stage') ?? svg;
+  const show = () => window.viewFollow?.(stage, { focus: false });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
+    show();
     draw().catch((err) => console.warn(err));
   });
   for (const radio of form.querySelectorAll('input[name="preset"]')) {
-    radio.addEventListener('change', () => draw().catch((err) => console.warn(err)));
+    radio.addEventListener('change', () => {
+      show();
+      draw().catch((err) => console.warn(err));
+    });
   }
   replay.addEventListener('click', () => player?.replay());
 

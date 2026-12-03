@@ -17,11 +17,18 @@ for (const data of document.querySelectorAll('script[type="application/json"][da
       if (!opt) return;
       const key = opt.dataset.metric ? 'metric' : 'period';
       const view = { metric: opt.dataset.metric ?? root.dataset.metric, period: opt.dataset.period ?? root.dataset.period };
-      const next = document.createRange().createContextualFragment(render(cfg, lang, view, id)).firstElementChild;
-      root.replaceWith(next);
-      root = next;
-      wire();
-      root.querySelector(`.stats-demo__opt[data-${key}="${view[key]}"]`)?.focus();
+      const pressed = () => root.querySelector(`.stats-demo__opt[data-${key}="${view[key]}"]`);
+      const swap = () => {
+        const next = document.createRange().createContextualFragment(render(cfg, lang, view, id)).firstElementChild;
+        root.replaceWith(next);
+        root = next;
+        wire();
+      };
+      // TASK-0904: on a page that offers window.viewFollow (our site) the pressed option stays under the finger and the view follows the chart
+      const follow = window.viewFollow;
+      if (follow) follow(() => root.querySelector('.stats-demo__plot'), { anchor: pressed, change: swap, focus: false });
+      else swap();
+      pressed()?.focus({ preventScroll: !!follow });
     });
 
     const cols = root.querySelector('.stats-demo__cols');

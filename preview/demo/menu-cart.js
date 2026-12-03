@@ -35,6 +35,14 @@
     return lines(cfg, cart).reduce(function (sum, l) { return sum + l.cents; }, 0);
   }
 
+  // TASK-0904: a host page that offers window.viewFollow (our site) keeps the eye on the result of an action (it holds the block's
+  // height, keeps the pressed button under the finger, glides to the result); anywhere else the change just happens
+  function follow(target, opts) {
+    var f = root.viewFollow;
+    if (typeof f === 'function') { f(target, opts); return; }
+    if (opts && opts.change) opts.change();
+  }
+
   function attach(box) {
     var doc = box.ownerDocument;
     var form = box.closest('form');
@@ -89,11 +97,12 @@
       var qty = (cart[id] || 0) + (button.hasAttribute('data-menu-add') ? 1 : -1);
       if (qty <= 0) delete cart[id];
       else cart[id] = Math.min(qty, cfg.max_qty);
-      show();
+      // the result is the row itself (its count): it stays under the finger while the cart lines change
+      follow(null, { anchor: button, change: show, scroll: false });
       // the pressed button can turn off (0, or the cap): keep the focus on the row's other button
       if (button.disabled) {
         var other = button.parentNode.querySelector(button.hasAttribute('data-menu-add') ? '[data-menu-less]' : '[data-menu-add]');
-        if (other && !other.disabled) other.focus();
+        if (other && !other.disabled) { try { other.focus({ preventScroll: true }); } catch (e) { other.focus(); } }
       }
     });
 
@@ -102,8 +111,14 @@
       if (field.value) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      need.hidden = false;
       var first = box.querySelector('[data-menu-add]:not([disabled])');
+      if (root.viewFollow) {
+        // the note shows where the cart is: the view goes to it, the focus to the first «+» (no second scroll)
+        follow(need, { focus: false, change: function () { need.hidden = false; } });
+        if (first) { try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); } }
+        return;
+      }
+      need.hidden = false;
       if (first) first.focus();
     }
     if (form) {
