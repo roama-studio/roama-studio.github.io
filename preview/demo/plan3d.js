@@ -4,6 +4,9 @@
 // (the element's `scene-pick` event). Choosing a zone flies the camera there (<scene-3d mode="choice">, the 3D
 // Designer's package in /3d-plan/); the same button again, «До плану» or Escape fly back to the plan. The name and
 // the line of the place change at once (aria-live), the camera follows. Without JavaScript the buttons stay disabled.
+// TASK-0984 (3): the 3D loads only after «3D ansehen» (scene-gate.js, strong computers). Until it is ready the buttons
+// show the picture of the view from the place in the poster's spot (view-<id>.webp, the 3D Designer's renders) and
+// «back» returns to the plan picture; once the 3D is ready the camera flies to the place already chosen.
 const block = document.querySelector('[data-plan3d]');
 
 if (block) {
@@ -19,6 +22,16 @@ if (block) {
     texts = {};
   }
   let current = null;
+  let live = false; // the 3D is defined and ready
+  const poster = block.querySelector('.plan3d__poster');
+  const plan = poster ? { src: poster.getAttribute('src'), alt: poster.alt } : null;
+  const picture = (id) => {
+    if (!poster) return;
+    poster.loading = 'eager';
+    // next to the poster, wherever the page serves it from (/preview/ rewrites the HTML, not this script)
+    poster.src = id === null ? plan.src : plan.src.replace(/[^/]*$/, `view-${id}.webp`);
+    poster.alt = id === null ? plan.alt : (texts[id]?.[0] ?? plan.alt);
+  };
 
   const show = (id) => {
     const [title, line] = texts[id ?? 'plan'] ?? texts.plan ?? ['', ''];
@@ -36,9 +49,21 @@ if (block) {
     }
     back.hidden = next === null;
     show(next);
-    await customElements.whenDefined('scene-3d');
-    scene.fly(next);
+    if (live) scene.fly(next);
+    else picture(next);
   };
+
+  const ready = () => {
+    if (live) return;
+    live = true;
+    picture(null);
+    back.hidden = current === null;
+    if (current !== null) scene.fly(current);
+  };
+  customElements.whenDefined('scene-3d').then(() => {
+    if (scene.dataset.state === 'ready') ready();
+    else scene.addEventListener('scene-ready', ready, { once: true });
+  });
 
   // TASK-0904: a zone button below the 3D (phones): the view follows the camera to the stage (window.viewFollow)
   const stage = block.querySelector('.plan3d__stage') ?? scene;
